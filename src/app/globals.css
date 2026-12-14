@@ -75,7 +75,7 @@ html.flip-lock body {
   overflow: hidden;
 }
 
-.page-sheet > .page-scroll,
+/* Only inside the mobile page-flip book; on desktop the page scrolls normally. */
 .stf__item > .page-scroll {
   position: absolute;
   inset: 0;

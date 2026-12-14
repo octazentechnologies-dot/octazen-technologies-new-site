@@ -27,11 +27,23 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const lock = useRef(false);
   const [page, setPage] = useState(0);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
-  const [reduce, setReduce] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [desktop, setDesktop] = useState(false);
+  // The page-flip book is mobile only. Tablets/desktops and users who prefer
+  // reduced motion get the regular scrolling page.
+  const reduce = reducedMotion || desktop;
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduce(media.matches);
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = () => setDesktop(media.matches);
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
