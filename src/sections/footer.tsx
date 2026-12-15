@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { IconBrandInstagram, IconBrandLinkedin } from "@tabler/icons-react";
 import Link from "next/link";
 
 const services = [
@@ -17,6 +18,23 @@ const company = [
   { title: "Portfolio", href: "#work" },
   { title: "Blog", href: "#insights" },
   { title: "Contact", href: "#contact" },
+];
+
+const social = [
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/octazentechnologies/",
+    icon: IconBrandInstagram,
+    className:
+      "bg-[linear-gradient(45deg,#f09433_0%,#e6683c_25%,#dc2743_50%,#cc2366_75%,#bc1888_100%)] text-white shadow-[0_6px_16px_rgba(188,24,136,0.28)] hover:brightness-105",
+  },
+  {
+    name: "LinkedIn",
+    href: "https://www.linkedin.com/in/octazen-technologies-607741387",
+    icon: IconBrandLinkedin,
+    className:
+      "bg-[#0A66C2] text-white shadow-[0_6px_16px_rgba(10,102,194,0.28)] hover:brightness-110",
+  },
 ];
 
 export default function Footer() {
@@ -44,6 +62,20 @@ export default function Footer() {
             Innovate. Elevate. Succeed. We build digital products that deliver
             real results.
           </p>
+          <div className="flex items-center gap-3 pt-1">
+            {social.map((item) => (
+              <a
+                key={item.name}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={item.name}
+                className={`inline-flex size-10 items-center justify-center rounded-full transition-[transform,filter] hover:scale-105 ${item.className}`}
+              >
+                <item.icon size={20} stroke={1.6} aria-hidden />
+              </a>
+            ))}
+          </div>
         </div>
 
         <div className="space-y-2">

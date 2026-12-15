@@ -1,11 +1,5 @@
-import nodemailer from "nodemailer";
 import { NextResponse } from "next/server";
-
-const INBOX = "contact@octazentechnologies.com";
-
-function skipMail() {
-  return process.env.EMAIL_SKIP === "true";
-}
+import { MailError, contactRecipients, escapeHtml, sendMail } from "@/lib/mail";
 
 function field(value: unknown, max: number) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -13,6 +7,13 @@ function field(value: unknown, max: number) {
 
 function messageField(value: unknown, max: number) {
   return String(value ?? "").trim().slice(0, max);
+}
+
+function row(label: string, value: string) {
+  return `<tr>
+    <td style="padding:8px 12px;font-weight:600;color:#0a3494;white-space:nowrap;vertical-align:top;border-bottom:1px solid #e5e9f2;">${escapeHtml(label)}</td>
+    <td style="padding:8px 12px;color:#1f2937;border-bottom:1px solid #e5e9f2;">${value}</td>
+  </tr>`;
 }
 
 export async function POST(request: Request) {
@@ -35,50 +36,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please complete the required fields." }, { status: 400 });
   }
 
-  if (skipMail()) {
-    return NextResponse.json(
-      { error: "Email is turned off right now. Please write to us directly." },
-      { status: 503 },
-    );
-  }
+  const rows = [
+    row("Name", escapeHtml(name)),
+    row("Email", `<a href="mailto:${escapeHtml(email)}" style="color:#2563eb;">${escapeHtml(email)}</a>`),
+    phone && row("Phone", escapeHtml(phone)),
+    company && row("Company", escapeHtml(company)),
+    service && row("Service", escapeHtml(service)),
+    row("Message", escapeHtml(message).replace(/\r?\n/g, "<br>")),
+  ]
+    .filter(Boolean)
+    .join("");
 
-  const host = process.env.EMAIL_HOST;
-  const user = process.env.EMAIL_USER;
-  const pass = process.env.EMAIL_PASS;
-  if (!host || !user || !pass) {
-    return NextResponse.json(
-      { error: "Email is not configured yet. Please write to us directly." },
-      { status: 503 },
-    );
-  }
-
-  const port = Number(process.env.EMAIL_PORT || 587);
-  const transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: { user, pass },
-  });
-
-  const lines = [
-    `Name: ${name}`,
-    `Email: ${email}`,
-    phone && `Phone: ${phone}`,
-    company && `Company: ${company}`,
-    service && `Service: ${service}`,
-    "",
-    message,
-  ].filter(Boolean);
+  const html = `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:0 auto;">
+    <h2 style="color:#0a3494;margin:0 0 16px;">New website enquiry</h2>
+    <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #e5e9f2;border-radius:8px;border-collapse:separate;">${rows}</table>
+    <p style="color:#6b7280;font-size:12px;margin-top:16px;">Sent from the Octazen Technologies website contact form. Reply to this email to answer the sender.</p>
+  </div>`;
 
   try {
-    await transporter.sendMail({
-      from: process.env.EMAIL_FROM || user,
-      to: process.env.CONTACT_TO || user || INBOX,
+    await sendMail({
+      to: contactRecipients(),
       replyTo: email,
       subject: `Website enquiry: ${subject}`,
-      text: lines.join("\n"),
+      html,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof MailError) {
+      if (error.code === "skipped") {
+        return NextResponse.json(
+          { error: "Email is turned off right now. Please write to us directly." },
+          { status: 503 },
+        );
+      }
+      if (error.code === "not_configured") {
+        return NextResponse.json(
+          { error: "Email is not configured yet. Please write to us directly." },
+          { status: 503 },
+        );
+      }
+    }
     return NextResponse.json(
       { error: "The message could not be sent. Please email us directly." },
       { status: 502 },
