@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { MailError, contactRecipients, escapeHtml, sendMail } from "@/lib/mail";
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 function field(value: unknown, max: number) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
@@ -64,19 +67,24 @@ export async function POST(request: Request) {
     if (error instanceof MailError) {
       if (error.code === "skipped") {
         return NextResponse.json(
-          { error: "Email is turned off right now. Please write to us directly." },
+          { error: "Email is turned off right now. Please write to us directly.", code: error.code },
           { status: 503 },
         );
       }
       if (error.code === "not_configured") {
         return NextResponse.json(
-          { error: "Email is not configured yet. Please write to us directly." },
+          { error: "Email is not configured yet. Please write to us directly.", code: error.code },
           { status: 503 },
         );
       }
+      return NextResponse.json(
+        { error: "The message could not be sent. Please email us directly.", code: error.code },
+        { status: 502 },
+      );
     }
+    console.error("[mail] Unexpected contact error:", error instanceof Error ? error.name : "unknown");
     return NextResponse.json(
-      { error: "The message could not be sent. Please email us directly." },
+      { error: "The message could not be sent. Please email us directly.", code: "send_failed" },
       { status: 502 },
     );
   }
