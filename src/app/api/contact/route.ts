@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { MailError, contactRecipients, escapeHtml, sendMail } from "@/lib/mail";
+import { buildContactEnquiryHtml } from "@/lib/contact-email";
+import { MailError, contactRecipients, sendMail } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,13 +11,6 @@ function field(value: unknown, max: number) {
 
 function messageField(value: unknown, max: number) {
   return String(value ?? "").trim().slice(0, max);
-}
-
-function row(label: string, value: string) {
-  return `<tr>
-    <td style="padding:8px 12px;font-weight:600;color:#0a3494;white-space:nowrap;vertical-align:top;border-bottom:1px solid #e5e9f2;">${escapeHtml(label)}</td>
-    <td style="padding:8px 12px;color:#1f2937;border-bottom:1px solid #e5e9f2;">${value}</td>
-  </tr>`;
 }
 
 export async function POST(request: Request) {
@@ -39,22 +33,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please complete the required fields." }, { status: 400 });
   }
 
-  const rows = [
-    row("Name", escapeHtml(name)),
-    row("Email", `<a href="mailto:${escapeHtml(email)}" style="color:#2563eb;">${escapeHtml(email)}</a>`),
-    phone && row("Phone", escapeHtml(phone)),
-    company && row("Company", escapeHtml(company)),
-    service && row("Service", escapeHtml(service)),
-    row("Message", escapeHtml(message).replace(/\r?\n/g, "<br>")),
-  ]
-    .filter(Boolean)
-    .join("");
-
-  const html = `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:0 auto;">
-    <h2 style="color:#0a3494;margin:0 0 16px;">New website enquiry</h2>
-    <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #e5e9f2;border-radius:8px;border-collapse:separate;">${rows}</table>
-    <p style="color:#6b7280;font-size:12px;margin-top:16px;">Sent from the Octazen Technologies website contact form. Reply to this email to answer the sender.</p>
-  </div>`;
+  const html = buildContactEnquiryHtml({
+    name,
+    email,
+    phone,
+    company,
+    service,
+    subject,
+    message,
+  });
 
   try {
     await sendMail({
